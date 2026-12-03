@@ -66,15 +66,24 @@ get_yahoo("CL=F")
 # Exchange rate
 get_yahoo("CADUSD=X")
 
+# Fiscal year dates (Apr 1 to Mar 31)
+fy_start <- if (month(today()) >= 4){
+  as.Date(sprintf("%d-04-01", year(today())))
+} else {as.Date(sprintf("%d-04-01", year(today()) - 1))}
+fy_end   <- fy_start %m+% years(1) - days(1)
+
 # This can fetch the futures prices
 # See: https://ca.finance.yahoo.com/quote/CL%3DF/futures/
+# Months already under way are covered by the year-to-date WTI averages, so
+# only fetch contracts for the months after the current one through fy_end
+# (e.g. CLF27.NYM = January 2027). Contracts that have expired are not listed.
 month_codes <- c("F","G","H","J","K","M","N","Q","U","V","X","Z")
 month_names <- c("Jan","Feb","Mar","Apr","May","Jun",
                  "Jul","Aug","Sep","Oct","Nov","Dec")
-contracts <- c(
-  paste0("CL", month_codes[4:12], "26.NYM"),   # Apr–Dec 2026
-  paste0("CL", month_codes[1:3], "27.NYM")      # Jan–Mar 2027
-)
+next_month <- floor_date(today(), "month") %m+% months(1)
+contract_months <- if (next_month <= fy_end) seq(next_month, fy_end, by = "month") else as.Date(character())
+contracts <- paste0("CL", month_codes[month(contract_months)],
+                    format(contract_months, "%y"), ".NYM", recycle0 = TRUE)
 results <- data.frame(contract = character(),
                       date = as.Date(character()),
                       settle = numeric(),
@@ -106,15 +115,13 @@ for (sym in contracts) {
   })
 }
 
-# Fiscal year dates (Apr 1 to Mar 31)
-fy_start <- if (month(today()) >= 4){
-  as.Date(sprintf("%d-04-01", year(today())))
-} else {as.Date(sprintf("%d-04-01", year(today()) - 1))}
-fy_end   <- fy_start %m+% years(1) - days(1)
-
 # If leading month is NA
 results<-results %>%
   mutate(settle=ifelse(is.na(settle) & row_number()==1,settle[2],settle))
+
+# Date the prices refer to: the latest futures settlement, or the latest WTI
+# price when no contracts remain (in March, the last month of the fiscal year)
+asof_date <- if (nrow(results) > 0) results$date[1] else as.Date(tail(index(`CL=F`), 1))
 
 #####################################################################
 # Light-heavy (WCS) differential                                    #
@@ -215,9 +222,9 @@ ggplot(plotdata %>% mutate(sign=ifelse(id==1,"net",sign)))+
   scale_y_continuous(breaks=pretty_breaks(n=6),label=dollar)+
   labs(x="",y="Millions of Dollars",
        title=paste("Based on fiscal year-to-date prices and\nfutures markets as of",
-                   paste0(format(results[1,]$date, "%B "),
-                         as.integer(format(results[1,]$date, "%d")),", ",
-                         format(results[1,]$date, "%Y"))),
+                   paste0(format(asof_date, "%B "),
+                         as.integer(format(asof_date, "%d")),", ",
+                         format(asof_date, "%Y"))),
        subtitle="Source: Own calculations from Alberta Budget 2026, Yahoo Finance, and weekly WTI-WCS differentials\n(latest week held for the rest of the fiscal year).",
        caption="Graph by @trevortombe")
 ggsave("Figures/BudgetBalanceWaterfall.png",width=8,height=4)
