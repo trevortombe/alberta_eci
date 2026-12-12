@@ -372,6 +372,8 @@ ggplot(df %>% filter(phase=="Actual/YTD"), aes(x = date)) +
             aes(y = (2.041) * sf,label = "Q1 update: $2.0B"))+
   geom_text(data = df %>% slice_max(date, n = 1),nudge_x = 10,hjust = 0, size = 2.5, colour = col[4],
             aes(y = (-9.373) * sf,label = "Budget: -$9.4B"))+
+  geom_text(data = df %>% slice_max(date, n = 1),nudge_x = 10,nudge_y = 3,hjust = 0, vjust = 0, size = 2.5, colour = col[4],
+            aes(y = (8.5) * sf,label = "Q2 update: $8.5B"))+ # raised above the dot to clear the top WTI label
   mytheme +
   scale_y_continuous(
     labels = dollar,breaks=pretty_breaks(6),
@@ -398,6 +400,9 @@ ggplot(df %>% filter(phase=="Actual/YTD"), aes(x = date)) +
              size=2.5,stroke=2.5,shape=21,fill='white')+
   geom_point(data = df %>% slice_max(date, n = 1),
              aes(y = (-9.373 *sf )),colour = col[4],
+             size=2.5,stroke=2.5,shape=21,fill='white')+
+  geom_point(data = df %>% slice_max(date, n = 1),
+             aes(y = (8.5 *sf )),colour = col[4],
              size=2.5,stroke=2.5,shape=21,fill='white')+
   geom_point(data=(df %>% filter(phase=="Actual/YTD") %>% filter(date==max(date))),
              aes(y=cum_balance * sf / 1e9),size=2.5,stroke=2.5,shape=21,fill='white')+
