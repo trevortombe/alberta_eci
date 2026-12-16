@@ -20,4 +20,4 @@ The latest ECI for Sep 2026 is 0.41. The full time series since Jan 2002 is plot
 
 ------------------------------------------------------------------------
 
-The index was last updated on December 08, 2026 at 19:20 CST.
+The index was last updated on December 16, 2026 at 16:40 CST.
